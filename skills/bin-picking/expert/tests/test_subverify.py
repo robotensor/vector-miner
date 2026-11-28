@@ -16,7 +16,7 @@ from vector_miner.skills.bin_picking.expert import cli, subverify, verify
 
 SUB = "ghcr.io/alice/bin-expert@sha256:" + "a" * 64
 KING = "ghcr.io/kate/bin-expert@sha256:" + "c" * 64
-PUBLIC = "ghcr.io/robotensor/vector-king@sha256:" + "e" * 64
+PUBLIC = "ghcr.io/robotensor/bin-picking-king@sha256:" + "e" * 64
 SID = "sub-42"
 
 
@@ -321,7 +321,7 @@ def test_image_king_reruns_the_kings_public_image(monkeypatch, capsys, env):
     (None, "there is no king yet"),
     ({"submission": SID, "public_image": None}, "the king's public image is not published yet"),
     ({"submission": SID}, "the king's public image is not published yet"),
-    ({"submission": SID, "public_image": "ghcr.io/robotensor/vector-king:king"}, "is not a pinned image"),
+    ({"submission": SID, "public_image": "ghcr.io/robotensor/bin-picking-king:king"}, "is not a pinned image"),
 ])
 def test_image_king_without_a_public_image(monkeypatch, capsys, env, king, why):
     board(monkeypatch, make_doc(fake_env(broken=BROKEN)), king)

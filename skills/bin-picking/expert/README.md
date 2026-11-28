@@ -27,7 +27,7 @@ flowchart LR
   PS --> RD{"round decision: the round's best three final scores above the bar"}
   RD -->|"in"| RK["ranked: rank 1 (the king) 70 %, rank 2 20 %, rank 3 10 % of bin-picking-expert's emission"]
   RD -->|"out"| NR["not_ranked"]
-  RK --> KP["rank 1: its image is published at ghcr.io/robotensor/vector-king"]
+  RK --> KP["rank 1: its image is published at ghcr.io/robotensor/bin-picking-king"]
   RK --> V["vector-miner verify --submission ID"]
   NR --> V
   DQ --> V
@@ -171,14 +171,14 @@ king, so 0.72 and 0.74 enter and the ranks become 0.70 (rank 3), 0.72 (rank 2), 
 
 The subnet's copies of submitted images are private: nobody outside the subnet's team can pull them. Only the king
 is public: once a round's evaluation is over and its decision is final, the king's image (rank 1, paid until a newer
-round is decided) is published at `ghcr.io/robotensor/vector-king`, which holds that one image, tagged `king` and
+round is decided) is published at `ghcr.io/robotensor/bin-picking-king`, which holds that one image, tagged `king` and
 `round-<n>`. `GET /v1/skills/bin-picking/expert` gives its digest reference as `king.public_image` (null until it is
 published). Pull it to inspect the king, run it, compare with it or build your own image on top of it; committing it
 as it is, or its layers under another digest, is a `copy` and is refused.
 
 ```bash
-docker pull ghcr.io/robotensor/vector-king:king
-.venv/bin/vector-miner eval --image ghcr.io/robotensor/vector-king:king --pull --scenes 100 --seed 7
+docker pull ghcr.io/robotensor/bin-picking-king:king
+.venv/bin/vector-miner eval --image ghcr.io/robotensor/bin-picking-king:king --pull --scenes 100 --seed 7
 ```
 
 ## From an expert to a submission
