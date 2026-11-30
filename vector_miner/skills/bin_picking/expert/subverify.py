@@ -459,9 +459,14 @@ def _audit(doc: dict, p2: dict, pos: dict) -> tuple[list, float, list[str]]:
             differ.append(i)
         overs.append(a["over"])
         scores[i] = a["score"]
-    over = round(math.fsum(overs), 6)
-    if p2.get("over_claim") is not None and not _close(p2["over_claim"], over, SCORE_TOL * max(1, len(overs))):
-        bad.append(f"phase 2: over-claim {p2['over_claim']} is not the sum {over} of the audited scenes'")
+    over = round(math.fsum(max(0.0, x) for x in overs), 6)
+    signed = round(math.fsum(overs), 6)
+    tol = SCORE_TOL * max(1, len(overs))
+    if p2.get("over_claim") is not None and not (_close(p2["over_claim"], over, tol)
+                                                 or _close(p2["over_claim"], signed, tol)):
+        bad.append(f"phase 2: over-claim {p2['over_claim']} is not the sum {over} of the audited scenes' positive overs")
+    elif p2.get("over_claim") is not None and not _close(p2["over_claim"], over, tol):
+        over = signed
     claimed = res.get("score") or []
     counted = [k for k in range(len(claimed)) if _verdict(res, k)]
     if counted and doc["phase1"].get("audited_score") is not None:
@@ -481,6 +486,8 @@ def phase2_check(doc: dict) -> dict | None:
     pos = {x["index"]: k for k, x in enumerate(doc["scenes"])}
     idx, hs, ws = p2.get("scenes") or [], p2.get("action_hash") or [], p2.get("wall_s") or []
     outs, per_pick = p2.get("outcome") or [], p2.get("pick_expert_s") or []
+    cpu_pick = p2.get("pick_expert_cpu_s") or []
+    cpu_s, cpu_start = float(doc.get("cpu_s") or 0.0), float(doc.get("cpu_start_s") or 0.0)
     pub = (doc["phase1"]["results"].get("action_hash") or [])
     per = doc.get("wall_s")
     cap = doc.get("scene_wall_s", per)
@@ -502,6 +509,10 @@ def phase2_check(doc: dict) -> dict | None:
         else:
             w = ws[j] if j < len(ws) else None
             slow = cap is not None and float(w or 0.0) > float(cap)
+        cpus = cpu_pick[j] if j < len(cpu_pick) else None
+        if cpu_s and cpus:
+            slow = slow or any(x is not None and float(x) > cpu_s + (cpu_start if k == 0 else 0.0)
+                               for k, x in enumerate(cpus))
         if o == "wall_timeout" or slow:
             over.append(i)
     n = len(idx) - len(unknown) - len(infra)

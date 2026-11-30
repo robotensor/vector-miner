@@ -351,7 +351,7 @@ def cmd_eval(a) -> int:
         raise SystemExit("give --image REF or --command \"...\"")
     if a.step_deadline is not None or a.first_step_deadline is not None:
         print("vector-miner: note: --step-deadline and --first-step-deadline have no effect now: phase 1 runs on your "
-              "machine, and phase 2 limits the expert's time per pick to the wall budget of a pick", file=sys.stderr)
+              "machine, and phase 2 limits the expert per pick to the wall and compute budgets of a pick", file=sys.stderr)
     docker = {k: v for k, v in (("cpus", a.cpus), ("memory", a.memory), ("binary", a.docker)) if v is not None}
     if a.image and a.pull:
         try:
@@ -366,7 +366,7 @@ def cmd_eval(a) -> int:
     if n < 1:
         raise SystemExit("--scenes and --determinism must be at least 1")
     try:
-        r = local.evaluate(expert, n, a.seed, workers=a.workers, time_limit_s=a.time_limit, wall_s=a.wall,
+        r = local.evaluate(expert, n, a.seed, workers=a.workers, time_limit_s=a.time_limit, wall_s=a.wall, cpu_s=a.cpu,
                            docker=docker, stderr_dir=a.stderr, trace_dir=a.trace,
                            scene_cache_dir=False if a.no_scene_cache else a.scene_cache,
                            again=1 if a.determinism is not None else 0)
@@ -613,6 +613,8 @@ def main(argv: list[str] | None = None, prog: str = "vector-miner") -> int:
     e.add_argument("--workers", type=int, default=1)
     e.add_argument("--time-limit", type=float)
     e.add_argument("--wall", type=float)
+    e.add_argument("--cpu", type=float, help="the compute budget of a pick in CPU-seconds of the expert's container "
+                                             "(default: vector-env's harness.cpu_s; 0 = none)")
     e.add_argument("--cpus", type=float)
     e.add_argument("--memory")
     e.add_argument("--docker", help="the docker binary")
@@ -628,8 +630,8 @@ def main(argv: list[str] | None = None, prog: str = "vector-miner") -> int:
                    "(phase 2 needs them equal)")
     e.add_argument("--first-step-deadline", type=float, metavar="S", help=argparse.SUPPRESS)
     e.add_argument("--step-deadline", type=float, metavar="S", help=argparse.SUPPRESS)
-    e.add_argument("--strict", action="store_true", help="exit 1 when the expert took longer than the wall budget of "
-                   "a pick in one pick (phase 2 fails that)")
+    e.add_argument("--strict", action="store_true", help="exit 1 when the expert took more than the wall or compute "
+                   "budget of a pick in one pick (phase 2 fails that)")
     v = sub.add_parser("verify", help="re-check a final submission: regenerate its scenes from the published salt, "
                                       "check phase 1, phase 2 and the round decision, optionally re-run the image")
     v.add_argument("--submission", help="the submission id (with --image king: the king's, by default)")
