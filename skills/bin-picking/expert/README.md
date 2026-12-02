@@ -109,10 +109,11 @@ result: the hash of the rows your expert sent (the rows themselves are not sent)
 the scene score. The subnet checks each answer without simulating it and keeps it; phase 2 re-runs a sample of the
 scenes on our side and compares.
 
-Your submission belongs to the round in which its phase 1 ends. When the competition's task changes (a new score
-formula), a submission made on the old task belongs to the round it was committed in: when that round ends, its phase 1
-is closed (the scenes not answered score 0) and it is decided in that round; a commit that never connected before then
-is `abandoned`. The bar is the king's score (its final score, see Phase 2) + `margin` (0), so a score must be higher
+Your submission belongs to the round in which its phase 1 ends. One still waiting or in phase 1 when its round ends goes
+on in the next round: the next round's phase 1 opens when the round before is decided (until then `serve` is answered
+`busy` and tries again by itself; this time counts against no phase-1 limit). If the rules that decide a score have
+changed by then (the score formula, a time budget or deadline, the picks, the scene draw, the simulator or the assets),
+it starts again from scratch under the new rules: new scenes, no payment or commit needed. The bar is the king's score (its final score, see Phase 2) + `margin` (0), so a score must be higher
 than the king's, and before the first round decision there is no king and no bar. The first round of a new task starts
 again with no king and no bar. Any score must be above the minimum score (0) to rank. A phase-1 score not above the bar is `below_king` at once; the others wait until their round ends, and then that
 round's evaluation runs while the next round already runs: by phase-1 score, highest first (an older round before a
@@ -125,24 +126,21 @@ As soon as your phase 1 is scored above the bar, the subnet copies your committe
 (until then keep the image public, or private and shared with the subnet's team account with Read access; a copy
 that could not be made is tried again when your submission's turn comes, and an image the subnet cannot pull then is
 `disqualified`, "image no longer available"); everything after that runs the copy. Phase 2 re-runs it on our side
-(docker, `--network none`, vector-env's harness) on a random sample of your phase-1 scenes (20 by default, its
+(docker, `--network none`, vector-env's harness) on a random sample of your phase-1 scenes (10 by default, its
 `phase2_scenes`) and on every scene whose claim ended in a cut-off (`wall_timeout`, `step_timeout`,
 `disconnected`). The sample is drawn with the hash of the first chain block after the one current when your
 submission's phase 2 started (after its phase 1 closed); the round's private scenes use the block of the round's phase 2.
 Phase 2 is an audit of your claims. Every audited pick
 is scored by the formula from its own fields, your claimed picks and the re-run's alike. The over-claim O is, summed
-over the audited scenes (20 scenes: 200 picks) whose claim is above their re-run, your claimed pick scores minus the
+over the audited scenes (10 scenes: 100 picks) whose claim is above their re-run, your claimed pick scores minus the
 re-run's: a scene claimed below its re-run does not offset another. A cut-off
 claim is compared up to its open pick; after the cut the scene follows the re-run's own trajectory and is not
 compared. When O is above the tolerance (`fake_tolerance` in the verify document, 0.1 points), the submission is
 refused as faked: `disqualified`, "phase 2: the re-run scored O points below the claim on the audited picks", and it
 is not ranked. Otherwise the audited picks take the re-run's scores and your phase-1 score is recomputed with them
 (the claimed score stays in the verify document). A claim below the re-run is never refused. The expert's own time in each pick (`expert_s`: the time from each message
-to your expert's answer, the simulation not counted) must stay within the wall budget of a pick (`wall_s`), and the
-CPU time of your container in each pick (`expert_cpu_s`: every thread, at any time, also while the simulation runs)
-within the compute budget of a pick (`cpu_s`, 10 CPU-seconds; pick 0 gets `cpu_start_s`, 5, more for the
-container's startup). That is enough for a few simulated tries of a pick, not for a broad search. One pick over
-either budget disqualifies the submission.
+to your expert's answer, the simulation not counted) must stay within the wall budget of a pick (`wall_s`); one pick
+over disqualifies the submission.
 
 The competition may also run a private evaluation (`phase2_eval {enabled, scenes, limit, king_margin}` in
 `GET /v1/skills/bin-picking/expert`). When it is off, the final score is the phase-1 score. When it is on:
@@ -265,7 +263,7 @@ For this competition:
 ## Determinism
 
 The same scene and the same messages must give the same rows, every run, on any machine. Phase 2 checks this on
-a sample of your scenes (20 by default) and on every cut-off scene by comparing its re-run with your phase-1 answers
+a sample of your scenes (10 by default) and on every cut-off scene by comparing its re-run with your phase-1 answers
 (per pick: action hash, target, outcome, tick, outs) ([vector-env's bin-picking README](https://github.com/robotensor/vector-env/blob/main/skills/bin-picking/README.md#vector-expert2-and-3) defines the
 hash: FNV-1a 64 over every row value you sent); a pick that differs scores -1 (see Phase 2).
 
@@ -345,9 +343,7 @@ flowchart TD
   retry.
 - A scene runs with the subnet's `limits`: the robot time per pick (`time_limit_s`, 15 s), the rows per pick
   (`max_rows`), the score settings, and the wall budget (`wall_s`): your expert's own time per pick, from each
-  message to its answer, the simulation not counted; and the compute budget (`cpu_s` per pick, pick 0 + `cpu_start_s`):
-  your container's CPU time, every thread, read from its cgroup (cgroup v2); over either the scene ends
-  `wall_timeout`. A scene whose elapsed
+  message to its answer, the simulation not counted; over it the scene ends `wall_timeout`. A scene whose elapsed
   time, simulation included, passes the harness's safety cap (`harness.safety_s`, 4 h) ends `harness_error`. An
   expert that writes a bad line, a row value beyond ±100, or exits early ends its scene `expert_error`, as in
   `eval`. A scene your machine cannot run (no asset bundle, docker not running, the safety cap) is answered with that
@@ -367,7 +363,7 @@ flowchart TD
 - What phase 1 cannot check, phase 2 does: it re-runs a random sample of your scenes, and every scene that ended in a
   cut-off, in docker on our side, and compares each claimed pick with the re-run's (action hash, target, outcome,
   tick, outs). A pick that differs scores -1, every other pick scores what the re-run did; the expert's time per pick
-  in that re-run is limited to the wall and compute budgets of a pick. See Phase 2.
+  in that re-run is limited to the wall budget of a pick. See Phase 2.
 - `serve` prints one line per scene (its outcome, picks, outs, expert time and claimed score) and the progress:
   scenes answered of the total, the mean claimed score, how many answers the subnet accepted and rejected.
 - When the connection drops, `serve` reconnects with backoff (1 s doubling to 60 s, times 0.5 to 1); the scenes that
@@ -429,11 +425,11 @@ It reads `GET /v1/skills/bin-picking/expert` and `GET /v1/skills/bin-picking/exp
 | `phase1` | `serve` is running your scenes on your machine: `phase1.done` of `phase1.total` answered, `phase1.score` the claimed score so far (phase 2 audits a sample). After the first hour on the socket it must keep up the competition's minimum pace of scenes an hour on average, or the rest count as failures and the slot goes to the next miner |
 | `scored` | phase 1 is done and above the bar: waits for its round to end (`evaluates_at`), then for its turn in the evaluation (`queue_position`) |
 | `below_king` | phase 1 is not above the bar (the king's score + margin); final. A queued submission is checked against the bar again when its turn comes (the bar only rises) |
-| `phase2` | `stage` `copy`: we copy your image into our private registry, if that has not happened yet; then we re-run the copy in docker on a random sample of your scenes (20 by default) and on every cut-off scene and compare with your phase-1 answers, and play the private evaluation when the round has one |
+| `phase2` | `stage` `copy`: we copy your image into our private registry, if that has not happened yet; then we re-run the copy in docker on a random sample of your scenes (10 by default) and on every cut-off scene and compare with your phase-1 answers, and play the private evaluation when the round has one |
 | `passed` | phase 2 passed, final score set; decided when its round is (every submission of the round final or `passed`) |
 | `ranked` | in the ranks after its round's decision: "rank k · 70% of bin-picking-expert's emission" (20%, 10%) while it holds one, "ranked out in round m" after; final |
 | `not_ranked` | phase 2 passed but not in the ranks: its final score not above the bar, or not in its round's top three; final |
-| `disqualified` | a pick's expert time or CPU time in the phase-2 re-run was over the wall or compute budget of a pick, the image was gone when we copied it, or a stage failed on our side again after 2 reviews (`reason`); final |
+| `disqualified` | a pick's expert time in the phase-2 re-run was over the wall budget of a pick, the image was gone when we copied it, or a stage failed on our side again after 2 reviews (`reason`); final |
 | `duplicate_hotkey` | a second commit from a hotkey that already had one; never evaluated |
 | `invalid` / `copy` | a bad commit, the digest of an earlier submission; neither uses the hotkey's submission, so it may commit again |
 | `abandoned` | no connection attempt within 48 h; final, and it does not use the hotkey's submission: the hotkey may commit again |
@@ -465,10 +461,8 @@ vector-miner verify --submission ID (--api URL | --doc FILE) [--save FILE] [--ha
   vector-env's harness and a fresh expert per scene (the summary's `mean_score` is the score these scenes would
   claim, `outs` their parts out of the bin; `score` there is the share of scenes whose every pick succeeded). The
   summary gains `expert_time` (`pick_max_s`, `pick_mean_s`, `over_scenes`: the expert's own time per pick, the
-  simulation not counted, against the wall budget of a pick, `--wall`; `pick_max_cpu_s`: the container's CPU time per
-  pick against the compute budget, `--cpu`, vector-env's `harness.cpu_s` by default, read where the cgroup is
-  readable); a warning lists picks over either, and `--strict` makes them exit 1 (phase 2 disqualifies an expert
-  over either). `--workers N` scenes run at once on this
+  simulation not counted, against the wall budget of a pick, `--wall`); a warning lists picks over it, and
+  `--strict` makes them exit 1 (phase 2 disqualifies an expert over it). `--workers N` scenes run at once on this
   machine, simulator included.
   `--command` runs a local program (no docker, no sandbox). `--image` starts a fresh container per scene as
   phase 2 does: `--network none`, read-only root filesystem, `/tmp` in memory (1 GB), user 65534 with `HOME=/tmp`,
@@ -589,7 +583,7 @@ flowchart LR
   above `decision.bar` or not above the minimum score (`min_score`, 0 when the document has none) and no phase 2;
   any other final status needs one above both, and a phase 2 on the sample rule's scenes (and, for a phase 1 played on
   your machine, every scene whose claim ended in a cut-off): the `phase2_scenes` (the
-  submission's own, 20 by default) indexes with the smallest `sha256(f"{seed}:phase2:{index}")`, sorted, where `seed` is
+  submission's own, 10 by default) indexes with the smallest `sha256(f"{seed}:phase2:{index}")`, sorted, where `seed` is
   `phase2.sample_seed.seed` (the hash of the chain block it names; the salt when `sample_seed` is missing or its
   source is `salt`), among the phase-1 scenes with an
   action hash and an outcome not in `excluded_outcomes` (the infrastructure outcomes, `not_run` and the cut-offs
@@ -597,8 +591,7 @@ flowchart LR
   without the field is read with the older rule, only infrastructure failures and `not_run` left out). Each phase-2
   scene has an outcome, an action hash, the re-run's picks (`phase2.picks`) and a wall time; phase-2 infrastructure
   failures are left out of the audit, and it passes when at least one scene is audited and no scene is a
-  `wall_timeout` or has a pick whose expert time (`phase2.pick_expert_s`) is over `wall_s`, or whose CPU time
-  (`phase2.pick_expert_cpu_s`) is over `cpu_s` (pick 0: + `cpu_start_s`) (without per-pick times: a
+  `wall_timeout` or has a pick whose expert time (`phase2.pick_expert_s`) is over `wall_s` (without per-pick times: a
   scene wall time over `scene_wall_s`), and the over-claim is not above the tolerance. Each audited scene is
   recomputed from the published claimed picks and the re-run's picks (every pick scored by the formula from its own
   fields; a cut-off claim compared up to its open pick) and must give the published `phase2.audited[index]` `score`

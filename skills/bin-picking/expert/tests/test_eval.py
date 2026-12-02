@@ -150,24 +150,13 @@ def test_the_expert_time_report_flags_picks_over_the_wall():
            {"scene_id": "b", "expert_s": 1.0}, {"scene_id": "c", "outcome": "harness_error"}]
     et = local.expert_time(res, 45.0)
     assert (et["picks"], et["pick_max_s"], et["pick_mean_s"], et["over_scenes"]) == (3, 50.0, 18.0, ["a"])
-    assert et["over"] == [{"scene_id": "a", "pick": 1, "s": 50.0, "cpu_s": None}]
+    assert et["over"] == [{"scene_id": "a", "pick": 1, "s": 50.0}]
     line = local.report_lines(et)[0]
-    assert line.startswith("warning: 1 picks used up a budget of a pick") and "a pick 1: 50 s" in line
+    assert line.startswith("warning: 1 picks used up the wall budget") and "a pick 1: 50 s" in line
     ok = local.expert_time(res[1:], 45.0)
-    assert local.report_lines(ok) == ["expert time: at most 1 s in one pick, mean 1 s (the limits in phase 2 are the "
+    assert local.report_lines(ok) == ["expert time: at most 1 s in one pick, mean 1 s (the limit in phase 2 is the "
                                       "wall budget of a pick, 45 s here)"]
     assert local.report_lines(local.expert_time([], 45.0)) == []
-
-
-def test_the_expert_time_report_flags_picks_over_the_compute_budget():
-    from vector_miner.skills.bin_picking.expert import local
-    res = [{"scene_id": "a", "picks": [{"pick": 0, "expert_s": 3.0, "expert_cpu_s": 14.0},
-                                       {"pick": 1, "expert_s": 4.0, "expert_cpu_s": 12.0}]}]
-    et = local.expert_time(res, 45.0, 10.0, 5.0)
-    assert et["pick_max_cpu_s"] == 14.0 and et["over"] == [{"scene_id": "a", "pick": 1, "s": 4.0, "cpu_s": 12.0}]
-    line = local.report_lines(et)[0]
-    assert "compute budget of a pick, 10 CPU-s (pick 0: + 5)" in line and "a pick 1: 4 s, 12 CPU-s" in line
-    assert local.report_lines(local.expert_time(res, 45.0, 20.0, 0.0))[0].startswith("expert time: at most 4 s and 14 CPU-s")
 
 
 def test_eval_reports_the_expert_time_on_real_scenes(capsys, tmp_path):
@@ -185,5 +174,5 @@ def test_eval_reports_the_expert_time_on_real_scenes(capsys, tmp_path):
     assert et["pick_max_s"] < 5 and et["over_scenes"] == [] and "expert time: at most" in cap.err
     assert cli.main([*argv, "--command", f"{base} lag 2", "--wall", "3"]) == 0
     cap = capsys.readouterr()
-    assert "used up a budget of a pick" in cap.err and "--strict" in cap.err, cap.err
+    assert "used up the wall budget" in cap.err and "--strict" in cap.err, cap.err
     assert cli.main([*argv, "--command", f"{base} lag 2", "--wall", "3", "--strict"]) == 1

@@ -136,8 +136,7 @@ def play(job: dict) -> dict:
         bundle = assets.for_scene(sc) if hasattr(assets, "for_scene") else None
         wall = float(lim.get("wall_s") or env_config()["harness"]["wall_s"])
         r = harness.run(job["expert"], [sc], time_limit_s=float(lim["time_limit_s"]), wall_s=wall,
-                        docker=job.get("docker"), stderr_dir=job.get("stderr_dir"), bundle=bundle,
-                        cpu_s=lim.get("cpu_s"), cpu_start_s=lim.get("cpu_start_s"))[0]
+                        docker=job.get("docker"), stderr_dir=job.get("stderr_dir"), bundle=bundle)[0]
     except Exception as e:
         r = failed(sc, f"{type(e).__name__}: {e}"[:500], time.monotonic() - t0)
     d = job.get("stderr_dir")

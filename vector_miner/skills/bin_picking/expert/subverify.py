@@ -486,8 +486,6 @@ def phase2_check(doc: dict) -> dict | None:
     pos = {x["index"]: k for k, x in enumerate(doc["scenes"])}
     idx, hs, ws = p2.get("scenes") or [], p2.get("action_hash") or [], p2.get("wall_s") or []
     outs, per_pick = p2.get("outcome") or [], p2.get("pick_expert_s") or []
-    cpu_pick = p2.get("pick_expert_cpu_s") or []
-    cpu_s, cpu_start = float(doc.get("cpu_s") or 0.0), float(doc.get("cpu_start_s") or 0.0)
     pub = (doc["phase1"]["results"].get("action_hash") or [])
     per = doc.get("wall_s")
     cap = doc.get("scene_wall_s", per)
@@ -509,10 +507,6 @@ def phase2_check(doc: dict) -> dict | None:
         else:
             w = ws[j] if j < len(ws) else None
             slow = cap is not None and float(w or 0.0) > float(cap)
-        cpus = cpu_pick[j] if j < len(cpu_pick) else None
-        if cpu_s and cpus:
-            slow = slow or any(x is not None and float(x) > cpu_s + (cpu_start if k == 0 else 0.0)
-                               for k, x in enumerate(cpus))
         if o == "wall_timeout" or slow:
             over.append(i)
     n = len(idx) - len(unknown) - len(infra)
