@@ -359,7 +359,7 @@ def _set(path, v):
     ("ranked", _set(["submission", "image"], "ghcr.io/alice/bin-expert:latest"), "not an accepted pinned image"),
     ("not_ranked", _set(["submission", "status"], "ranked"), "decision.rank_at is null"),
     ("below_king", _set(["decision", "bar"], 0.1), "below_king, but the phase-1 score"),
-    ("below_king", _set(["decision", "bar"], None), "(no king) and above the minimum score 0"),
+    ("below_king", _set(["decision", "bar"], None), "(no bar) and above the minimum score 0"),
     ("disqualified", lambda d: (d["phase2"].update(reason=None), d["submission"].update(reason=None)),
      "disqualified without a reason"),
     ("disqualified", _set(["phase2", "scenes", 0], 999), "not in the list"),

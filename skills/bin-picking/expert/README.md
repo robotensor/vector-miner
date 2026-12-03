@@ -16,7 +16,7 @@ flowchart LR
   E --> F["vector-miner fee pay, then vector-miner commit (once per hotkey, ever)"]
   F --> SV["vector-miner serve: your machine runs your scenes one by one (simulator + your image), 100 by default (phase 1)"]
   SV --> SC["phase-1 score"]
-  SC -->|"not above the bar (the king's score + margin)"| BK["below_king (final)"]
+  SC -->|"not above the bar"| BK["below_king (final)"]
   SC -->|"above"| RE["the subnet copies your image into its private registry, and the submission waits for the end of its round (the round its phase 1 ended in)"]
   RE --> Q["the round's evaluation: highest phase-1 score first, one at a time"]
   Q --> CP["the subnet copies your image into its private registry, if that has not happened yet"]
@@ -115,7 +115,7 @@ on in the next round: the next round's phase 1 opens when the round before is de
 changed by then (the score formula, a time budget or deadline, the picks, the scene draw, the simulator or the assets),
 it starts again from scratch under the new rules: new scenes, no payment or commit needed. The bar is the king's score (its final score, see Phase 2) + `margin` (0), so a score must be higher
 than the king's, and before the first round decision there is no king and no bar. The first round of a new task starts
-again with no king and no bar. Any score must be above the minimum score (0) to rank. A phase-1 score not above the bar is `below_king` at once; the others wait until their round ends, and then that
+again with no king and no bar. A round can have its own bar instead (`bar_set`): a set score, or none. Any score must be above the minimum score (0) to rank. A phase-1 score not above the bar is `below_king` at once; the others wait until their round ends, and then that
 round's evaluation runs while the next round already runs: by phase-1 score, highest first (an older round before a
 later one), one submission at a time, each checked against the bar again when its turn comes. The subnet keeps your
 phase-1 scenes and results for this.
@@ -408,7 +408,7 @@ One JSON object: `leaf` (the competition: `{id, status, round, next}` from the b
 does not give one), `king` (whether you are the king, rank 1), `rank` (your hotkey's rank now, or null),
 `phase2_eval` (`{enabled, scenes, limit, king_margin}` of the private evaluation, when the board gives it),
 `king_hotkey`, `king_image` (the king's public image, `king.public_image`; null until it is published), `king_score`
-(its final score), `bar` (the king's score + margin; null before the first round decision, when `ranks_note` says
+(its final score), `bar` (the king's score + margin, or the bar set for the round; null when there is none: before the first round decision, when `ranks_note` says
 so), `margin`, `ranks` (`[{rank, share, hotkey, score, round}]`, rank 1 first), and `submissions`, each with `id`,
 `image`, `status`, `committed_at`, `salt_sha256`, `phase1 {done, total, score, successes}` (+ `outs`, `mean_time_s`
 when the subnet gives them), `eval_score`, `final_score` and `phase2_eval` (the private evaluation: `done`,
@@ -425,7 +425,7 @@ It reads `GET /v1/skills/bin-picking/expert` and `GET /v1/skills/bin-picking/exp
 | `waiting_connection` | committed; run `serve` (abandoned after 48 h without any connection attempt; a refusal because every slot is busy counts as an attempt) |
 | `phase1` | `serve` is running your scenes on your machine: `phase1.done` of `phase1.total` answered, `phase1.score` the claimed score so far (phase 2 audits a sample). After the first hour on the socket it must keep up the competition's minimum pace of scenes an hour on average, or the rest count as failures and the slot goes to the next miner |
 | `scored` | phase 1 is done and above the bar: waits for its round to end (`evaluates_at`), then for its turn in the evaluation (`queue_position`) |
-| `below_king` | phase 1 is not above the bar (the king's score + margin); final. A queued submission is checked against the bar again when its turn comes (the bar only rises) |
+| `below_king` | phase 1 is not above the bar (the king's score + margin, or the bar set for the round); final, unless a lower bar is set for its round before the round is decided. A queued submission is checked against the bar again when its turn comes |
 | `phase2` | `stage` `copy`: we copy your image into our private registry, if that has not happened yet; then we re-run the copy in docker on a random sample of your scenes (10 by default) and on every cut-off scene and compare with your phase-1 answers, and play the private evaluation when the round has one |
 | `passed` | phase 2 passed, final score set; decided when its round is (every submission of the round final or `passed`) |
 | `ranked` | in the ranks after its round's decision: "rank k · 70% of bin-picking-expert's emission" (20%, 10%) while it holds one, "ranked out in round m" after; final |

@@ -69,14 +69,14 @@ def verdict(s: dict, ex: dict) -> str:
     if st == "scored":
         q, at = s.get("queue_position"), s.get("evaluates_at")
         line = f"phase 1 done: {_sc(p1['score'])}{_extras(p1)}"
-        line += f"; above the bar {_sc(bar)} (the king's score + margin)" if bar is not None else "; no king yet, so no bar"
+        line += f"; above the bar {_sc(bar)}" if bar is not None else "; no bar"
         if at:
             return line + (f"; round {rnd} ends at {at}, then its evaluation (the copy, phase 2) starts"
                            + (f"; evaluation order {q}" if q is not None else ""))
         return line + (f"; evaluation queue position {q}" if q is not None else "; waiting for its evaluation")
     if st == "below_king":
-        return (f"phase 1 scored {_sc(p1['score'])}{_extras(p1)}, not above the bar {_sc(bar)} (the king's score + "
-                "margin): no phase 2, final")
+        return (f"phase 1 scored {_sc(p1['score'])}{_extras(p1)}, not above the bar {_sc(bar)}: "
+                "no phase 2, final")
     if st == "phase2" and s.get("stage") == "copy":
         return ("phase 2 starts: we copy your committed image into our registry first (keep it pullable until then: "
                 "public, or shared with the team account; a deleted image is disqualified)")

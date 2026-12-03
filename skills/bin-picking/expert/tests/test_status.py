@@ -29,7 +29,7 @@ def test_status_shows_progress_queue_phase2_rank_and_verdict(monkeypatch, capsys
     s = out["submissions"][0]
     assert out["king"] is False and out["bar"] is None and out["ranks"] == [] and out["rank"] is None
     assert "no ranks yet" in out["ranks_note"] and "vector-miner: no ranks yet" in cap.err
-    assert "no king yet, so no bar" in s["verdict"]
+    assert "no bar" in s["verdict"]
     pub = "ghcr.io/robotensor/bin-picking-king@sha256:" + "e" * 64
     king = {"submission": "sub-1", "hotkey": "5King", "image": REF, "score": 0.64, "since_round": 2,
             "public_image": pub}
