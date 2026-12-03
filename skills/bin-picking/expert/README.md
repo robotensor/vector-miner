@@ -163,7 +163,7 @@ The competition may also run a private evaluation (`phase2_eval {enabled, scenes
 When every submission of the round is final or `passed`, the round is decided. The ranks are a window of at most
 three submissions, rank 1 (the king) first. The ranks of the latest decided round are paid 70 %, 20 % and 10 % of
 bin-picking-expert's emission (`rank_shares` in `GET /v1/skills/bin-picking/expert`) until a newer round is decided;
-an empty rank's share is burned, and so is the share of a rank whose hotkey has no uid. The round's `passed`
+an empty rank's share is left out of the weights, and so is the share of a rank whose hotkey has no uid. The round's `passed`
 submissions whose final score is above the bar enter, best final score first (ties: the earlier commit block), at most three: the best
 new one becomes the king and each new one pushes the lowest old rank out. They are `ranked`; the round's other
 `passed` submissions are `not_ranked`. A ranked submission pushed out later keeps `ranked` with `ranked_out_round`.
@@ -257,7 +257,7 @@ For this competition:
 
 - The hotkey signs your commit and every `serve` connection. It commits once: one submission per hotkey, ever.
 - Only the three ranks earn, so a hotkey without a rank can lose its uid and must register (and pay) again; a rank
-  whose hotkey lost its uid has its share burned. Check before the commit that the hotkey has a uid
+  whose hotkey lost its uid has its share left out of the weights. Check before the commit that the hotkey has a uid
   (`.venv/bin/btcli wallet overview --netuid <netuid> --wallet <coldkey>`).
 
 ## Determinism
