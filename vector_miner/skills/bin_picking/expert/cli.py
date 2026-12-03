@@ -428,8 +428,9 @@ def _determinism(a, r: dict, harness) -> int:
               "not a determinism result", file=sys.stderr)
         return 2
     print(f"vector-miner: NOT deterministic: {len(real)} of {c['compared']} scenes sent other rows the second time "
-          f"({', '.join(x['scene_id'] for x in real[:5])}{' ...' if len(real) > 5 else ''}). Phase 2 would disqualify "
-          "this image: seed every random draw from the scene, read no clock, keep threads from racing on results",
+          f"({', '.join(x['scene_id'] for x in real[:5])}{' ...' if len(real) > 5 else ''}). Phase 2 gives its "
+          "audited picks the re-run's scores and refuses a claim above them by more than the tolerance: seed every "
+          "random draw from the scene, read no clock, keep threads from racing on results",
           file=sys.stderr)
     return 1
 
@@ -634,7 +635,7 @@ def main(argv: list[str] | None = None, prog: str = "vector-miner") -> int:
                    "else ~/.cache/vector-env/scenes)")
     e.add_argument("--no-scene-cache", action="store_true", help="generate every scene afresh and keep none")
     e.add_argument("--determinism", type=int, metavar="N", help="run N scenes twice and compare every action hash "
-                   "(phase 2 needs them equal)")
+                   "(phase 2 audits your claim with a re-run)")
     e.add_argument("--first-step-deadline", type=float, metavar="S", help=argparse.SUPPRESS)
     e.add_argument("--step-deadline", type=float, metavar="S", help=argparse.SUPPRESS)
     e.add_argument("--strict", action="store_true", help="exit 1 when the expert took longer than the wall budget of "

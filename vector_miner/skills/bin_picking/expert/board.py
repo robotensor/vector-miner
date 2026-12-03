@@ -82,8 +82,8 @@ def verdict(s: dict, ex: dict) -> str:
                 "public, or shared with the team account; a deleted image is disqualified)")
     if st == "phase2":
         ev = s.get("phase2_eval") if isinstance(s.get("phase2_eval"), dict) else None
-        line = ("phase 2: we run your committed image in docker (--network none) on a sample of your scenes; every "
-                "action hash must equal phase 1's")
+        line = ("phase 2: we run your committed image in docker (--network none) on a sample of your scenes: the "
+                "audited picks take the re-run's scores, and a claim above them by more than the tolerance is refused")
         if ev:
             line += (f"; the private evaluation: {_num(ev.get('done')) or 0}/{_num(ev.get('total')) or '?'} "
                      "scenes")

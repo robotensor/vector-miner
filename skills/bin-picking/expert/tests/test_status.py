@@ -53,7 +53,7 @@ def test_status_shows_progress_queue_phase2_rank_and_verdict(monkeypatch, capsys
         "waiting_connection": ({}, "run vector-miner serve"),
         "phase1": ({"phase1": {"done": 412, "total": 1000}}, "412/1000 scenes"),
         "below_king": ({"phase1": {"score": 0.6}}, "not above the bar +0.640"),
-        "phase2": ({}, "every action hash must equal phase 1's"),
+        "phase2": ({}, "the audited picks take the re-run's scores"),
         "passed": ({"round": 3}, "phase 2 passed · decided when round 3 is"),
         "ranked": ({"rank": 1, "rank_at": 1}, "rank 1 · 70% of bin-picking-expert's emission (the king)"),
         "not_ranked": ({"round": 3, "phase1": {"score": 0.7}}, "not in round 3's top three"),

@@ -23,7 +23,7 @@ flowchart LR
   CP -->|"the image is gone (deleted, or private and not shared)"| DQ["disqualified"]
   CP --> P2["phase 2: the copy re-runs in docker on a random sample of your phase-1 scenes and on every scene that ended in a cut-off, and on the private evaluation when the round has one"]
   P2 -->|"a pick's expert time is over the wall"| DQ
-  P2 -->|"audited: a claimed pick the re-run did not repeat scores -1"| PS["passed: final score; waits for the round decision"]
+  P2 -->|"audited: the audited picks take the re-run's scores"| PS["passed: final score; waits for the round decision"]
   PS --> RD{"round decision: the round's best three final scores above the bar"}
   RD -->|"in"| RK["ranked: rank 1 (the king) 70 %, rank 2 20 %, rank 3 10 % of bin-picking-expert's emission"]
   RD -->|"out"| NR["not_ranked"]
@@ -192,7 +192,7 @@ docker pull ghcr.io/robotensor/bin-picking-king:king
 (cd skills/bin-picking/expert/example && docker build -t ghcr.io/<you>/bin-expert:dev .)
 .venv/bin/vector-miner eval --image ghcr.io/<you>/bin-expert:dev --scenes 100 --seed 7 --workers 4
 
-# 2. check it is deterministic (phase 2 scores a pick it does not repeat -1)
+# 2. check it is deterministic (phase 2 audits your claim with a re-run)
 .venv/bin/vector-miner eval --image ghcr.io/<you>/bin-expert:dev --determinism 20 --seed 7 --workers 4
 
 # 3. push to ghcr.io (a GitHub token with write:packages)
@@ -264,8 +264,9 @@ For this competition:
 
 The same scene and the same messages must give the same rows, every run, on any machine. Phase 2 checks this on
 a sample of your scenes (10 by default) and on every cut-off scene by comparing its re-run with your phase-1 answers
-(per pick: action hash, target, outcome, tick, outs) ([vector-env's bin-picking README](https://github.com/robotensor/vector-env/blob/main/skills/bin-picking/README.md#vector-expert2-and-3) defines the
-hash: FNV-1a 64 over every row value you sent); a pick that differs scores -1 (see Phase 2).
+pick by pick ([vector-env's bin-picking README](https://github.com/robotensor/vector-env/blob/main/skills/bin-picking/README.md#vector-expert2-and-3) defines the
+action hash: FNV-1a 64 over every row value you sent): the audited picks take the re-run's scores, and a claim above
+them by more than the tolerance is refused (see Phase 2).
 
 - Seed every random draw from the scene (`scene.scene_id`, `checkpoint`), never from the time, the process id or
   `/dev/urandom`. Python: `random.Random(scene_id)`, numpy: `np.random.default_rng(seed)`; JavaScript has no
@@ -361,9 +362,8 @@ flowchart TD
   refused. An answer that fails is rejected (`{"type":"ack","ok":false,"reason"}`) and its scene scores 0. `serve`
   runs the same check before it sends and prints a warning when an answer fails it.
 - What phase 1 cannot check, phase 2 does: it re-runs a random sample of your scenes, and every scene that ended in a
-  cut-off, in docker on our side, and compares each claimed pick with the re-run's (action hash, target, outcome,
-  tick, outs). A pick that differs scores -1, every other pick scores what the re-run did; the expert's time per pick
-  in that re-run is limited to the wall budget of a pick. See Phase 2.
+  cut-off, in docker on our side. The audited picks take the re-run's scores; a claim above them by more than the
+  tolerance is refused as faked, and a claim below them is never refused. The expert's time per pick in that re-run is limited to the wall budget of a pick. See Phase 2.
 - `serve` prints one line per scene (its outcome, picks, outs, expert time and claimed score) and the progress:
   scenes answered of the total, the mean claimed score, how many answers the subnet accepted and rejected.
 - When the connection drops, `serve` reconnects with backoff (1 s doubling to 60 s, times 0.5 to 1); the scenes that
