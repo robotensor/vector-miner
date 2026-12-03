@@ -64,8 +64,8 @@ variable (`VECTOR_MINER_API`), output line, JSON field and exit code, with these
   re-run's picks (`phase2.picks`), every pick scored by `pick_score` from its own fields: the compared picks are every
   pick either side has, or, for a claim whose outcome is a cut-off (`wall_timeout`, `step_timeout`, `disconnected`),
   the picks before its open pick; `over` = the claimed pick scores - the re-run's over the compared picks; `score` =
-  the re-run's pick scores / P. `score` and `over` must equal `phase2.audited[index]`, their sum O must equal
-  `phase2.over_claim`, and `phase2.faked` must be O > `phase2.fake_tolerance` (`audit_problems`, a document problem
+  the re-run's pick scores / P. `score` and `over` must equal `phase2.audited[index]`, the sum O of the positive `over`s
+  must equal `phase2.over_claim` (the sum of them all for submissions audited before 2026-12), and `phase2.faked` must be O > `phase2.fake_tolerance` (`audit_problems`, a document problem
   otherwise). `phase2_check.mismatched` lists the scenes whose claimed pick scores differ from the re-run's; a phase 2
   fails when O is above the tolerance, on a `wall_timeout` or on a pick over `wall_s`. A document without `audited`
   keeps the exact-match rule on the action hashes. A scene row with `bury: false` is regenerated from its seed without
@@ -85,7 +85,7 @@ variable (`VECTOR_MINER_API`), output line, JSON field and exit code, with these
   `pick_mean_s`, `picks`, `over_scenes`) instead of `deadlines`; `--strict` exits 1 when a pick's `expert_s` is over
   `--wall`. `--first-step-deadline` and `--step-deadline` are accepted, hidden, and have no effect (one note line).
 - `status`: the `phase1` verdict is `phase 1: <done>/<total> scenes answered by your miner (run on your machine)`
-  `; claimed score so far <score> (phase 2 audits a sample)` (when the API gives a score) `; keep serve running`.
+  `; claimed score so far <score> (phase 2 re-runs a sample)` (when the API gives a score) `; keep serve running`.
 
 ## 3. API
 
