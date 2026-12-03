@@ -36,7 +36,7 @@ From the vector-miner folder:
 
 ```bash
 (cd skills/bin-picking/expert/example && npm ci)   # setup.sh does it: @vector/sim is the vector-sim beside vector-miner
-.venv/bin/vector-miner eval --command "node skills/bin-picking/expert/example/solve.mjs" --scenes 30 --seed 1 --workers 4
+.venv/bin/vector-miner eval --command "node skills/bin-picking/expert/example/solve.mjs" --scenes 30 --seed 1 --workers 4 --wall 30
 ```
 
 `--command` runs the program on this machine (no docker, no sandbox limits). `--stderr DIR` keeps its stderr of
@@ -48,7 +48,7 @@ starts at once.
 
 ```bash
 (cd skills/bin-picking/expert/example && docker build -t ghcr.io/<you>/bin-expert:dev .)
-.venv/bin/vector-miner eval --image ghcr.io/<you>/bin-expert:dev --scenes 30 --seed 1 --workers 4
+.venv/bin/vector-miner eval --image ghcr.io/<you>/bin-expert:dev --scenes 30 --seed 1 --workers 4 --wall 30
 ```
 
 The Dockerfile fetches vector-sim at `ARG VECTOR_SIM_REF=bin-picking-expert-r2`, the round tag: the `@vector/sim`

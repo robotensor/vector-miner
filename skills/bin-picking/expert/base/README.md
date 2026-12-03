@@ -22,9 +22,9 @@ COPY expert.mjs /expert/
 From the vector-miner folder:
 
 ```bash
-.venv/bin/vector-miner eval --command "node skills/bin-picking/expert/base/expert.mjs" --scenes 3 --seed 1   # no docker
-.venv/bin/vector-miner eval --image <your image> --scenes 30 --seed 1 --workers 4
-.venv/bin/vector-miner eval --image <your image> --determinism 20 --seed 7 --workers 4
+.venv/bin/vector-miner eval --command "node skills/bin-picking/expert/base/expert.mjs" --scenes 3 --seed 1 --wall 30   # no docker
+.venv/bin/vector-miner eval --image <your image> --scenes 30 --seed 1 --workers 4 --wall 30
+.venv/bin/vector-miner eval --image <your image> --determinism 20 --seed 7 --workers 4 --wall 30
 ```
 
 ## Build it (maintainers)

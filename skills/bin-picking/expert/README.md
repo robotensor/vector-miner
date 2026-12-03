@@ -139,7 +139,7 @@ compared. When O is above the tolerance (`fake_tolerance` in the verify document
 refused as faked: `disqualified`, "phase 2: the re-run scored O points below the claim on the audited picks", and it
 is not ranked. Otherwise the audited picks take the re-run's scores and your phase-1 score is recomputed with them
 (the claimed score stays in the verify document). A claim below the re-run is never refused. The expert's own time in each pick (`expert_s`: the time from each message
-to your expert's answer, the simulation not counted) must stay within the wall budget of a pick (`wall_s`); one pick
+to your expert's answer, the simulation not counted) must stay within the wall budget of a pick (`wall_s`, now 30 s); one pick
 over disqualifies the submission.
 
 The competition may also run a private evaluation (`phase2_eval {enabled, scenes, limit, king_margin}` in
@@ -181,19 +181,19 @@ as it is, or its layers under another digest, is a `copy` and is refused.
 
 ```bash
 docker pull ghcr.io/robotensor/bin-picking-king:king
-.venv/bin/vector-miner eval --image ghcr.io/robotensor/bin-picking-king:king --pull --scenes 100 --seed 7
+.venv/bin/vector-miner eval --image ghcr.io/robotensor/bin-picking-king:king --pull --scenes 100 --seed 7 --wall 30
 ```
 
 ## From an expert to a submission
 
 ```bash
 # 1. evaluate locally (a command while developing, then the image)
-.venv/bin/vector-miner eval --command "node skills/bin-picking/expert/example/solve.mjs" --scenes 20 --seed 1
+.venv/bin/vector-miner eval --command "node skills/bin-picking/expert/example/solve.mjs" --scenes 20 --seed 1 --wall 30
 (cd skills/bin-picking/expert/example && docker build -t ghcr.io/<you>/bin-expert:dev .)
-.venv/bin/vector-miner eval --image ghcr.io/<you>/bin-expert:dev --scenes 100 --seed 7 --workers 4
+.venv/bin/vector-miner eval --image ghcr.io/<you>/bin-expert:dev --scenes 100 --seed 7 --workers 4 --wall 30
 
 # 2. check it is deterministic (phase 2 audits your claim with a re-run)
-.venv/bin/vector-miner eval --image ghcr.io/<you>/bin-expert:dev --determinism 20 --seed 7 --workers 4
+.venv/bin/vector-miner eval --image ghcr.io/<you>/bin-expert:dev --determinism 20 --seed 7 --workers 4 --wall 30
 
 # 3. push to ghcr.io (a GitHub token with write:packages)
 echo <github-token> | docker login ghcr.io -u <github-user> --password-stdin
@@ -343,7 +343,7 @@ flowchart TD
   must be answered within `scene_deadline_s` (welcome) of being sent; a scene not answered in time scores 0, with no
   retry.
 - A scene runs with the subnet's `limits`: the robot time per pick (`time_limit_s`, 15 s), the rows per pick
-  (`max_rows`), the score settings, and the wall budget (`wall_s`): your expert's own time per pick, from each
+  (`max_rows`), the score settings, and the wall budget (`wall_s`, now 30 s): your expert's own time per pick, from each
   message to its answer, the simulation not counted; over it the scene ends `wall_timeout`. A scene whose elapsed
   time, simulation included, passes the harness's safety cap (`harness.safety_s`, 4 h) ends `harness_error`. An
   expert that writes a bad line, a row value beyond ±100, or exits early ends its scene `expert_error`, as in
@@ -462,7 +462,8 @@ vector-miner verify --submission ID (--api URL | --doc FILE) [--save FILE] [--ha
   vector-env's harness and a fresh expert per scene (the summary's `mean_score` is the score these scenes would
   claim, `outs` their parts out of the bin; `score` there is the share of scenes whose every pick succeeded). The
   summary gains `expert_time` (`pick_max_s`, `pick_mean_s`, `over_scenes`: the expert's own time per pick, the
-  simulation not counted, against the wall budget of a pick, `--wall`); a warning lists picks over it, and
+  simulation not counted, against the wall budget of a pick, `--wall`: 120 s
+  unless given; the round's is now 30 s, so use `--wall 30`); a warning lists picks over it, and
   `--strict` makes them exit 1 (phase 2 disqualifies an expert over it). `--workers N` scenes run at once on this
   machine, simulator included.
   `--command` runs a local program (no docker, no sandbox). `--image` starts a fresh container per scene as
@@ -471,7 +472,7 @@ vector-miner verify --submission ID (--api URL | --doc FILE) [--save FILE] [--ha
   `--time-limit`) and vector-env's wall time (`--wall`). The image must already be local (`--pull` pulls it first). `--results` writes one JSON line per
   scene (both runs with `--determinism`); `--stderr DIR` writes your expert's stderr of every scene to
   `DIR/<index, 4 digits>-<scene_id>.log` (e.g. `0000-s121011998878783-4a5b69a2.log`); `--trace DIR` writes a
-  per-tick trace of every scene (below). Change the limits only to experiment: the subnet uses the defaults.
+  per-tick trace of every scene (below). Change the other limits only to experiment: the subnet uses the defaults.
   Without an asset bundle (see the repository's README) `eval` prints the reason and exits 2.
 - Generating a pile scene takes about 1–2 minutes of one CPU core on average, several minutes for some (seeds whose
   pile is refused are retried, which adds to it). `--workers N` generates (and runs) N scenes at a time, so the
