@@ -152,7 +152,7 @@ server -> {"type":"done", ...} | {"type":"error", reason, message, index?}
 - `example/package.json`: `"@vector/sim": "file:../../../../../vector-sim/js"` (vector-sim beside this checkout);
   `package-lock.json` regenerated; `solve.mjs` unchanged.
 - `example/Dockerfile`: `ARG VECTOR_SIM_GIT=https://github.com/robotensor/vector-sim`, `ARG
-  VECTOR_SIM_REF=bin-picking-expert-r2` (the round tag: `scripts/setup.sh` reads this line); fetches vector-sim at
+  VECTOR_SIM_REF=bin-picking-expert-r3` (the round tag: `scripts/setup.sh` reads this line); fetches vector-sim at
   the ref into `/vector-sim` and runs `npm ci --omit=dev` in its `js/`; `WORKDIR /x/skills/bin-picking/expert/example`;
   copies `package.json`, `package-lock.json` and `*.mjs`; `npm ci --omit=dev`; `ENV VECTOR_SIM_BUNDLE=/bundle
   HOME=/tmp`; `USER 65534:65534`; `ENTRYPOINT ["node", "solve.mjs"]`.

@@ -15,12 +15,12 @@ and emission; an expert or policy leaf also has its own submission fee.
 ## Rounds and pins
 
 Each leaf runs in rounds of its own. What you run for a round is the git tag `<leaf id>-r<n>` in vector-miner,
-vector-env and vector-sim. Round 2 of `bin-picking-expert` is `bin-picking-expert-r2`. Clone the three repositories
+vector-env and vector-sim. Round 3 of `bin-picking-expert` is `bin-picking-expert-r3`. Clone the three repositories
 side by side at the tag of the round you play, then run setup:
 
 ```bash
 for repo in vector-miner vector-env vector-sim; do
-  git clone --branch bin-picking-expert-r2 https://github.com/robotensor/$repo
+  git clone --branch bin-picking-expert-r3 https://github.com/robotensor/$repo
 done
 cd vector-miner && scripts/setup.sh
 ```
