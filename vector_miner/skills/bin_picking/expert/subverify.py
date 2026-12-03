@@ -613,7 +613,7 @@ def slot_refused(doc: dict) -> bool:
 
 def eligible(doc: dict, final: bool = False) -> bool:
     """The phase-1 score (final: the final score) is above the minimum score (min_score, 0 when the document has
-    none) and above the bar (decision.bar, the king's score + margin or the bar set for the round; null: no bar). The phase-1 score is compared
+    none) and above the bar (decision.bar, the king's score + margin; null: no bar). The phase-1 score is compared
     with the bar before phase 2, the final score at the round decision; with a private evaluation the bar is a private
     score, and the phase-1 score only needs the minimum score. An older document has decision.king_best and the margin
     instead."""
