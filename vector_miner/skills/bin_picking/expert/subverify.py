@@ -16,7 +16,7 @@ from .verify import (MAX_SCENES, VerifyError, _arr, _bad, _env, _flag, _int, _nu
 try:
     from vector_env.rules import INFRA_OUTCOMES
 except ImportError:
-    INFRA_OUTCOMES = ("harness_error", "scene_error", "docker_unavailable", "image_missing", "pull_failed", "start_failed", "policy_unavailable", "physics_error")
+    INFRA_OUTCOMES = ("harness_error", "scene_error", "docker_unavailable", "image_missing", "pull_failed", "start_failed", "policy_unavailable")
 
 FORMAT = "vector-submission-verify/1"
 SEED_N = 0
@@ -572,8 +572,8 @@ def _sample_problems(doc: dict, p2: dict) -> list[str]:
 
 
 def sample_seed(doc: dict) -> tuple[str, list[str]]:
-    """The seed of the phase-2 sample: the salt for a relayed phase 1, else the published beacon: the hash of one chain
-    block (the round's), so a chain beacon's seed must equal its block hash."""
+    """The seed of the phase-2 sample: the salt for a relayed phase 1, else the published beacon: the hash of the
+    submission's own chain block, so a chain beacon's seed must equal its block hash."""
     got = (doc.get("phase2") or {}).get("sample_seed") or {"source": "salt"}
     src = got.get("source")
     if src == "salt":
