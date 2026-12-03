@@ -330,7 +330,9 @@ class Runner:
         self.unacked.discard(idx)
         self.acks[idx] = m
         if m.get("ok") is False:
-            self.log(f"scene {idx}: the server rejected this answer (the scene scores 0): {m.get('reason') or 'no reason given'}")
+            why = m.get("reason") or "no reason given"
+            lost = "not counted" if str(why).startswith("unknown ") else "the scene scores 0"
+            self.log(f"scene {idx}: the server rejected this answer ({lost}): {why}")
 
     async def connection(self, ws, on_message=None) -> str:
         out: asyncio.Queue = asyncio.Queue()
