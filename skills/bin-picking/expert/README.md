@@ -429,10 +429,10 @@ It reads `GET /v1/skills/bin-picking/expert` and `GET /v1/skills/bin-picking/exp
 | `phase2` | `stage` `copy`: we copy your image into our private registry, if that has not happened yet; then we re-run the copy in docker on a random sample of your scenes (10 by default) and on every cut-off scene and compare with your phase-1 answers, and play the private evaluation when the round has one |
 | `passed` | phase 2 passed, final score set; decided when its round is (every submission of the round final or `passed`) |
 | `ranked` | in the ranks after its round's decision: "rank k · 70% of bin-picking-expert's emission" (20%, 10%) while it holds one, "ranked out in round m" after; final |
-| `not_ranked` | phase 2 passed but not in the ranks: its final score not above the bar, or not in its round's top three; final |
-| `disqualified` | a pick's expert time in the phase-2 re-run was over the wall budget of a pick, the image was gone when we copied it, or a stage failed on our side again after 2 reviews (`reason`); final |
+| `not_ranked` | not in the ranks: its final score not above the bar, not in its round's top three, or no slot in the private evaluation (its coldkey holds one already, or the round's slots are taken); final |
+| `disqualified` | refused as faked (the claim above the re-run by more than the tolerance), a pick's expert time in the phase-2 re-run was over the wall budget of a pick, the image was gone when we copied it, or a stage failed on our side again after 2 reviews (`reason`); final |
 | `duplicate_hotkey` | a second commit from a hotkey that already had one; never evaluated |
-| `invalid` / `copy` | a bad commit, the digest of an earlier submission; neither uses the hotkey's submission, so it may commit again |
+| `invalid` / `copy` | a bad commit; the digest or the image layers of an earlier submission, or an exact copy found in the private evaluation. Neither uses the hotkey's submission, so it may commit again |
 | `abandoned` | no connection attempt within 48 h; final, and it does not use the hotkey's submission: the hotkey may commit again |
 | `review` | more than 2 % of a stage's scenes failed on the subnet's side; that stage runs again at `retry_at` (6 h later). Not your expert's fault; in phase 1 keep `serve` running |
 
