@@ -628,6 +628,41 @@ def test_pile_final_score_with_an_evaluation_on_other_assets(capsys, env, tmp_pa
     assert code == 1 and any("has no final_score" in p for p in got), got
 
 
+def _private(doc, score, bar, **ev):
+    doc["phase2_eval"] = {**doc["phase2_eval"], "score": score, "weight": 1.0, **ev}
+    doc["final_score"] = score
+    doc["decision"]["bar"] = bar
+    return doc
+
+
+def test_a_private_evaluations_bar_is_not_compared_with_the_phase_1_score(capsys, env, tmp_path):
+    for status in ("ranked", "not_ranked"):
+        doc = make_pile_doc(fake_env(broken=BROKEN), status, eval_score=0.0)
+        p1 = doc["phase1"]["score"]
+        _private(doc, p1 + (0.6 if status == "ranked" else 0.1), p1 + 0.5)
+        code, got, out = problems(capsys, tmp_path, doc)
+        assert code == 0 and got == [], (status, got)
+        assert out["decision"]["above_bar"] is (status == "ranked")
+    low = _private(make_pile_doc(fake_env(broken=BROKEN), "ranked", eval_score=0.0), 5.0, 1.0)
+    low["min_score"] = low["phase1"]["score"] + 0.1
+    code, got, _ = problems(capsys, tmp_path, low)
+    assert code == 1 and any("phase 2 ran, but the phase-1 score" in p and "minimum score" in p for p in got), got
+
+
+def test_a_submission_without_a_private_slot_needs_no_phase_2_and_no_final_score(capsys, env, tmp_path):
+    for with_phase2 in (False, True):
+        doc = _private(make_pile_doc(fake_env(broken=BROKEN), "not_ranked", eval_score=0.0), None,
+                       -100.0, slot="none")
+        doc["decision"]["new"] = ["sub-50"]
+        if not with_phase2:
+            doc["phase2"] = None
+        code, got, out = problems(capsys, tmp_path, doc)
+        assert code == 0 and got == [] and out["decision"]["above_bar"] is None, (with_phase2, got)
+        holder = _t(doc, _set(["phase2_eval", "slot"], "holder"))
+        code, got, _ = problems(capsys, tmp_path, holder)
+        assert code == 1 and any("no final_score" in p for p in got), got
+
+
 def test_pile_below_king_and_negative_bars(capsys, env, tmp_path):
     doc = make_pile_doc(fake_env(broken=BROKEN), "below_king")
     assert problems(capsys, tmp_path, doc)[:2] == (0, [])

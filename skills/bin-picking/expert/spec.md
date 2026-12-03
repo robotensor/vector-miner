@@ -51,7 +51,9 @@ variable (`VECTOR_MINER_API`), output line, JSON field and exit code, with these
   `picks` (divided by `picks_planned`, `task.picks` or the picks listed) or its own success/t/outs/tcp_path_m;
   `final_score` = `phase2_eval.score`, the private score (w = `phase2_eval.weight`, 1 when absent: (1 − w)·phase 1 +
   w·score; phase 1 without a private evaluation); the round decision
-  uses the final score, the gate the phase-1 score; both must be above `min_score` (0 when absent). Documents
+  uses the final score, the gate the phase-1 score; both must be above `min_score` (0 when absent). With a
+  private evaluation (w = 1) the bar is a private score: the gate compares the phase-1 score with `min_score` only, and
+  a `not_ranked` document with `phase2_eval.slot` `none` needs no phase 2 and no final score. Documents
   without `score_formula` keep the success-rate check.
 - `subverify` pile-2 scenes: `pick_score` = -out_unit (-1) when the pick has outs > 0, whatever else happened; else
   (1 - time_weight·min(1, t / time_limit_s))·(1 - path_weight·min(1, tcp_path_m / path_ref_m)) for a success; else 0

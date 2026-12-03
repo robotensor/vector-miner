@@ -598,11 +598,25 @@ def final_of(doc: dict):
     return got if got is not None else (doc.get("phase1") or {}).get("score")
 
 
+def private_round(doc: dict) -> bool:
+    """The submission's round had a private evaluation whose score is the final score: the bar is a private score."""
+    ev = doc.get("phase2_eval") or None
+    return ev is not None and ev.get("weight") in (None, 1.0)
+
+
+def slot_refused(doc: dict) -> bool:
+    """not_ranked without a slot in the private evaluation: not evaluated there, so there is no final score and phase 2
+    may have been stopped."""
+    return (doc.get("submission") or {}).get("status") == "not_ranked" and \
+        (doc.get("phase2_eval") or {}).get("slot") == "none"
+
+
 def eligible(doc: dict, final: bool = False) -> bool:
     """The phase-1 score (final: the final score) is above the minimum score (min_score, 0 when the document has
     none) and above the bar (decision.bar, the king's score + margin; null: no king). The phase-1 score is compared
-    with the bar before phase 2, the final score at the round decision. An older document has decision.king_best
-    and the margin instead."""
+    with the bar before phase 2, the final score at the round decision; with a private evaluation the bar is a private
+    score, and the phase-1 score only needs the minimum score. An older document has decision.king_best and the margin
+    instead."""
     dec = doc.get("decision") or {}
     score = (final_of(doc) if final else (doc.get("phase1") or {}).get("score")) or 0
     if is_legacy(doc):
@@ -610,6 +624,8 @@ def eligible(doc: dict, final: bool = False) -> bool:
         return best is None or above(score, best, doc.get("margin"))
     if frac(score) <= frac(min_score(doc)):
         return False
+    if not final and private_round(doc):
+        return True
     return dec.get("bar") is None or frac(score) > frac(dec["bar"])
 
 
@@ -625,7 +641,7 @@ def decision_check(doc: dict) -> dict | None:
         return None
     sid, new = (doc.get("submission") or {}).get("id"), dec.get("new") or []
     return {"round": dec.get("round"), "bar": dec.get("bar"), "rank_at": dec.get("rank_at"), "new": len(new),
-            "entered": sid in new, "above_bar": eligible(doc, final=True)}
+            "entered": sid in new, "above_bar": None if slot_refused(doc) else eligible(doc, final=True)}
 
 
 def _decision_problems(doc: dict, st: str, p2: dict | None) -> list[str]:
@@ -651,7 +667,7 @@ def _decision_problems(doc: dict, st: str, p2: dict | None) -> list[str]:
             bad.append(f"{st}, but decision.rank_at is {at}")
         if sid in new:
             bad.append(f"{st}, but decision.new names this submission")
-    if st == "not_ranked" and eligible(doc, final=True) and p2 is not None and p2["passed"] and len(new) < RANKS:
+    if st == "not_ranked" and not slot_refused(doc) and eligible(doc, final=True) and p2 is not None and p2["passed"] and len(new) < RANKS:
         bad.append(f"not_ranked, but its score is above the bar {dec.get('bar')} and only {len(new)} submissions "
                    f"entered at round {dec.get('round')}'s decision (up to {RANKS} do)")
     return bad
@@ -665,7 +681,7 @@ def _final_problems(doc: dict, st: str, warnings: list) -> list[str]:
     ph1 = doc.get("phase1") or {}
     p1 = ph1.get("audited_score") if ph1.get("audited_score") is not None else ph1.get("score")
     if fs is None:
-        if st in ("ranked", "not_ranked") and ev is not None:
+        if st in ("ranked", "not_ranked") and ev is not None and not slot_refused(doc):
             return [f"{st} after a private evaluation, but the document has no final_score"]
         return []
     if p1 is None:
@@ -725,7 +741,8 @@ def check_document(doc: dict, salt_sha256: str | None = None, salt_source: str =
     score = float(p1.get("score") or 0.0)
     bar = dec.get("king_best") if legacy else dec.get("bar")
     above_bar = eligible(doc)
-    what = (f"the king's best {bar} + margin {margin}" if legacy else f"the bar {bar}")
+    what = (f"the king's best {bar} + margin {margin}" if legacy else
+            f"the minimum score {min_score(doc):g}" if private_round(doc) else f"the bar {bar}")
     p2 = phase2_check(doc)
     if p2 is not None:
         bad += p2.get("audit_problems") or []
@@ -742,7 +759,7 @@ def check_document(doc: dict, salt_sha256: str | None = None, salt_source: str =
             bad.append("below_king, but phase 2 is published")
     elif ours and p2 is None:
         pass
-    elif st == "not_ranked" and p2 is None and above_bar and len(dec.get("new") or []) >= RANKS:
+    elif st == "not_ranked" and p2 is None and above_bar and (slot_refused(doc) or len(dec.get("new") or []) >= RANKS):
         pass
     elif st in FINAL:
         if not above_bar:

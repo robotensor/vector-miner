@@ -581,7 +581,8 @@ flowchart LR
   the private score (`phase2_eval.score`) when the round had a private evaluation (its scenes are not published, so
   its score is taken as published, with a warning). `below_king` needs a phase-1 score not
   above `decision.bar` or not above the minimum score (`min_score`, 0 when the document has none) and no phase 2;
-  any other final status needs one above both, and a phase 2 on the sample rule's scenes (and, for a phase 1 played on
+  any other final status needs one above both (above the minimum score only when the round had a private evaluation:
+  its bar is a private score), and a phase 2 on the sample rule's scenes (and, for a phase 1 played on
   your machine, every scene whose claim ended in a cut-off): the `phase2_scenes` (the
   submission's own, 10 by default) indexes with the smallest `sha256(f"{seed}:phase2:{index}")`, sorted, where `seed` is
   `phase2.sample_seed.seed` (the hash of the chain block it names; the salt when `sample_seed` is missing or its
@@ -603,7 +604,9 @@ flowchart LR
   needed); `ranked` and `not_ranked` need phase 2 passed. The decision: `decision.round` is the submission's
   `round`; `ranked` needs its id in `decision.new` (at most three, no repeats), a final score above the bar and a
   `rank_at` within the entered ones (the new ones take ranks 1 to n); every other status has no `rank_at` and is not
-  in `new`; a `not_ranked` final score above the bar needs three others to have entered (`new` full). The other submissions' scores are not in the
+  in `new`; a `not_ranked` final score above the bar needs three others to have entered (`new` full). A
+  `not_ranked` submission without a slot in the private evaluation (`phase2_eval.slot` `none`) needs no phase 2 and no
+  final score. The other submissions' scores are not in the
   document, so the order within `new` is not recomputed.
   Images must be `ghcr.io/<repo>@sha256:<digest>` with their own `digest`.
 - `--image` takes `king`: the king's public image (`king.public_image`, read from `--api`), on the king's submission
@@ -616,7 +619,8 @@ flowchart LR
 - `phase2` in the output repeats the phase-2 comparison: `compared`, `equal`, `mismatched` (the scenes whose claimed
   pick scores are not the re-run's), `over_wall`, `infra`, `over_claim`, `fake_tolerance`, `faked`, `passed`, and
   `audit_problems` (what the recomputed audit does not match); `decision` the round decision: `round`, `bar`, `rank_at`, `new` (how many entered), `entered`,
-  `above_bar` (the final score against the bar; null for an older document without `decision.bar`).
+  `above_bar` (the final score against the bar; null for an older document without `decision.bar` and for a submission without a
+  slot in the private evaluation).
 - The document is read as strict JSON (no NaN), at most 64 MB, and every field is type-checked first.
 - A scene row with `bury: false` is a scene whose hidden target was found not to be buried; `verify` regenerates it from
   its seed without the bury.
