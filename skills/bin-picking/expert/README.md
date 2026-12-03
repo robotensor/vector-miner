@@ -99,9 +99,9 @@ otherwise. Phase 2 and the decision of an ended round still run.
 ## Salt, scenes and phase 1
 
 On commit the subnet makes a secret salt for your submission and publishes its `salt_sha256`; your scenes are drawn
-from that salt. The evaluation sizes, 100 phase-1 scenes and 20 phase-2 scenes, are settings of this competition and
-can change at any time: each submission is evaluated on the sizes in force when it was committed, whatever changes later, and
-the board shows them per submission (`eval: {scenes, phase2_scenes}` on each row of
+from that salt. The evaluation sizes, now 100 phase-1 scenes and 10 phase-2 scenes, are settings of this competition and
+can change at any time: a submission's phase-1 size is fixed when its scenes are drawn, its phase-2 size when its
+phase 2 starts, and the board shows them per submission (`eval: {scenes, phase2_scenes}` on each row of
 `GET /v1/skills/bin-picking/expert/submissions`; `phase1.total` is its scene count). Phase 1 runs on your machine,
 and your machine pays for it: `vector-miner serve` dials out to the subnet, which sends your scenes one by one; your
 machine runs each scene with vector-env's harness (the simulator and your image, all its picks) and answers with its
