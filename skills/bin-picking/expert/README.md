@@ -368,7 +368,8 @@ flowchart TD
   scenes answered of the total, the mean claimed score, how many answers the subnet accepted and rejected.
 - When the connection drops, `serve` reconnects with backoff (1 s doubling to 60 s, times 0.5 to 1); the scenes that
   are running keep running. After the reconnect, every answer the subnet has not acknowledged is sent again, and a
-  scene the subnet sends again is not run again: its answer is sent as soon as it is there. Keep `serve` running
+  scene the subnet sends again is not run again: its answer is sent as soon as it is there. When the submission has new scenes
+  (it started again from scratch), the earlier runs and answers are dropped. Keep `serve` running
   until it prints `done`, ideally under a process manager (systemd, tmux or pm2) so it starts again if it stops.
 - Phase-1 slots: the subnet runs 2 submissions at once. A free slot goes to the earliest commit among the miners that
   tried to connect in the last 150 s; the others get `4429 busy`. A reconnect within 60 s keeps the same slot. A

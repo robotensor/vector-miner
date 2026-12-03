@@ -683,6 +683,56 @@ def test_a_scene_index_sent_with_another_scene_runs_that_scene(pids):
     assert [m["result"]["scene_id"] for m in got] == ["old", "new"] and len(pids_of(pids)) == 2
 
 
+def test_answers_of_an_earlier_scene_set_are_not_sent_again(pids):
+    got, logs = [], []
+
+    async def script(ws, srv):
+        box = Inbox(ws)
+        await ws.send(json.dumps({"type": "welcome", "scenes": 2, "done": 0,
+                                  "salt_sha256": "a" if srv.conns == 1 else "b"}))
+        if srv.conns == 1:
+            await ws.send(json.dumps(scene_msg(0, "old")))
+            got.append(await box.result())
+            await ws.close(1011, "server restart")
+            return
+        await ws.send(json.dumps(scene_msg(0, "new")))
+        got.append(await box.result())
+        await ws.send(json.dumps({"type": "done"}))
+        await asyncio.sleep(0.2)
+
+    async def main():
+        async with FakeServer(script) as srv:
+            return await sv.serve(srv.api, REF, KP, runner(), backoff=FAST, log=logs.append)
+
+    assert run(main()) == 0
+    assert [m["result"]["scene_id"] for m in got] == ["old", "new"], got
+    assert any("new scenes for this submission" in x for x in logs), logs
+    assert not any("sent 1 answers again" in x for x in logs), logs
+
+
+def test_a_replaced_scene_stops_its_run_and_the_new_one_runs_once(pids):
+    got = []
+
+    async def script(ws, srv):
+        box = Inbox(ws)
+        await ws.send(json.dumps(scene_msg(0, "old")))
+        await asyncio.sleep(0.7)
+        await ws.send(json.dumps(scene_msg(0, "new")))
+        await asyncio.sleep(0.7)
+        await ws.send(json.dumps(scene_msg(0, "new")))
+        got.append(await box.result())
+        await ws.send(json.dumps({"type": "ack", "index": 0, "ok": True}))
+        await ws.send(json.dumps({"type": "done"}))
+        await asyncio.sleep(0.2)
+
+    async def main():
+        async with FakeServer(script) as srv:
+            return await sv.serve(srv.api, REF, KP, runner(secs=1.2), backoff=FAST)
+
+    assert run(main()) == 0
+    assert [m["result"]["scene_id"] for m in got] == ["new"] and len(pids_of(pids)) == 2
+
+
 def test_a_leaf_that_is_not_running_waits_for_retry_at_or_stops(pids):
     logs = []
     soon = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=0.05)).isoformat()

@@ -201,6 +201,7 @@ class Runner:
         self.claims: dict[int, dict] = {}
         self.unacked: set[int] = set()
         self.acks: dict[int, dict] = {}
+        self.salt: str | None = None
         self.out: asyncio.Queue | None = None
         self.outcomes: collections.Counter = collections.Counter()
         self.total: int | None = None
@@ -228,6 +229,30 @@ class Runner:
             line += f" ({acc} accepted, {rej} rejected)"
         return line
 
+    def _stop(self, idx: int) -> None:
+        """Stops the run of this index, if any."""
+        t, p = self.tasks.pop(idx, None), self.procs.pop(idx, None)
+        if t is not None:
+            t.cancel()
+        if p is not None:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError, OSError):
+                pass
+
+    def on_salt(self, salt) -> None:
+        """The welcome's salt_sha256 names the scene set: with another one, the runs and answers here belong to scenes
+        that are gone."""
+        if not isinstance(salt, str) or salt == self.salt:
+            return
+        if self.salt is not None:
+            self.log("the subnet has new scenes for this submission: the earlier runs and answers are dropped")
+            for idx in set(self.tasks) | set(self.procs):
+                self._stop(idx)
+            for d in (self.ids, self.claims, self.unacked, self.acks, self.outcomes):
+                d.clear()
+        self.salt = salt
+
     async def on_scene(self, m: dict) -> None:
         idx, sc, lim = m.get("index"), m.get("scene"), m.get("limits")
         if not (isinstance(idx, int) and not isinstance(idx, bool) and idx >= 0 and isinstance(sc, dict)
@@ -240,6 +265,7 @@ class Runner:
                 self.unacked.add(idx)
                 self._push(idx)
             return
+        self._stop(idx)
         self.ids[idx] = sid
         self.claims.pop(idx, None)
         self.unacked.discard(idx)
@@ -259,7 +285,8 @@ class Runner:
         except Exception as e:
             got = {"result": failed(sc, f"serve could not run the scene: {type(e).__name__}: {e}"[:500]), "errors": []}
         finally:
-            self.tasks.pop(idx, None)
+            if self.tasks.get(idx) is asyncio.current_task():
+                self.tasks.pop(idx)
         if self.ids.get(idx) != sc.get("scene_id"):
             return
         r, errs = got["result"], got.get("errors") or []
@@ -282,7 +309,8 @@ class Runner:
         try:
             out, err = await p.communicate(json.dumps(job, separators=(",", ":")).encode())
         finally:
-            self.procs.pop(idx, None)
+            if self.procs.get(idx) is p:
+                self.procs.pop(idx)
         if p.returncode != 0:
             tail = err.decode(errors="replace").strip()[-300:]
             raise ServeError(f"the scene's process exited {p.returncode}" + (f": {tail}" if tail else ""))
@@ -341,6 +369,7 @@ class Runner:
                     if why:
                         self.log(why)
                         return "mismatch"
+                    self.on_salt(m.get("salt_sha256"))
                     total, done_n = m.get("scenes", m.get("total")), m.get("done")
                     if isinstance(total, int) and not isinstance(total, bool):
                         self.total = total

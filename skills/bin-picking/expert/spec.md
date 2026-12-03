@@ -120,7 +120,7 @@ ends_at} | null, "final_round", "round_mode", "interval_s", "fee"}`. The kit rea
 The server sends whole scenes; the miner's machine runs each with vector-env's harness and answers with its claim.
 
 ```
-server -> {"type":"welcome", submission, status, done, scenes, scenes_at_once, scene_deadline_s, phase1, env:{version, sim}}
+server -> {"type":"welcome", submission, status, salt_sha256, done, scenes, scenes_at_once, scene_deadline_s, phase1, env:{version, sim}}
 server -> {"type":"scene","index":i,"scene":{scene_id, seed, xml, meta, checkpoint, state_hash, target, target_class,
           env},"limits":{time_limit_s, picks, max_rows, tick_s, control_hz, wall_s, score, max_abs?}}
 miner  -> {"type":"result","index":i,"result":harness.wire_result(result, limits)}   # no action rows: the hashes only
@@ -137,7 +137,8 @@ server -> {"type":"done", ...} | {"type":"error", reason, message, index?}
   miner's containers (`docker ps --filter label=...`, `docker kill`), then each scene's process group.
 - Answers outlive a connection: `claims[index]` is kept, `unacked` holds the indexes without an `ack`; every
   `welcome` re-sends the unacked ones. A `scene` whose index and `scene_id` are running or answered is not run
-  again (an answered one is sent again); the same index with another `scene_id` runs that scene.
+  again (an answered one is sent again); the same index with another `scene_id` stops the earlier run and runs that
+  scene. A `welcome` with another `salt_sha256` than the one before (new scenes) drops the runs and answers kept here.
 - `serve.serve(api, image, keypair, runner, *, stop=None, backoff=BACKOFF, log=_log, max_attempts=None)` keeps the
   hello, the refusal handling, the backoff, `done` and `review` exactly as before; a dropped connection leaves the
   runs going. `serve.run(api, image, keypair, runner)` adds the signal handlers.
