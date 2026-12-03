@@ -36,6 +36,9 @@ variable (`VECTOR_MINER_API`), output line, JSON field and exit code, with these
     when its next round starts` to stderr and goes on.
   - `ongoing`, no `leaf` object, or a leaf view that cannot be read: goes on as before (the later checks report
     an API error as before).
+- The fee check (`commit`, `fee status`, `fee pay`) reads the fee view; when that route answers `404` it reads `fee`
+  of the leaf view. No fee there: there is no fee. A fee there: exit 1 with `cannot <what>: <api> asks for a
+  submission fee of <tao> TAO to the vault <vault> but does not show this hotkey's payments`.
 - `serve` handles the refusal `not_running` (`{"type": "error", "reason": "not_running", "message", "retry_at"?}`,
   then close `4403` with reason `not_running: <message>`) like `not_open`: with a `retry_at` it waits until then and
   connects again; without one it exits 1 with the reason.

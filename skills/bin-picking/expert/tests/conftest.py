@@ -31,6 +31,8 @@ def _subs(rows):
     def handler(req: httpx.Request) -> httpx.Response:
         if req.url.path == "/v1/skills/bin-picking/expert/submissions":
             return httpx.Response(200, json={"submissions": [r for r in rows if r["hotkey"] == req.url.params["hotkey"]]})
+        if req.url.path == "/v1/skills/bin-picking/expert":
+            return httpx.Response(200, json={"fee": None})
         return httpx.Response(404, json={"detail": "no"})
     return handler
 

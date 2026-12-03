@@ -48,21 +48,30 @@ def check_no_submission(api: str, hotkey: str) -> None:
 
 
 def fee_of(api: str, hotkey: str, what: str = "check this hotkey's fee payment") -> dict | None:
-    """The fee view of the API for a hotkey ({fee, coldkey, paid, payments, scanned_to}); None when the API has no fee."""
+    """The fee view of the API for a hotkey ({fee, coldkey, paid, payments, scanned_to}). An API without that view
+    (404): None when the leaf view shows no fee either, else an exit, since the payments cannot be seen."""
     import httpx
 
     from vector_miner.api import ApiError
 
     from .api import ExpertApi
     try:
-        return ExpertApi(api).fee(hotkey)
+        try:
+            return ExpertApi(api).fee(hotkey)
+        except ApiError as e:
+            if e.status != 404:
+                raise
+        j = ExpertApi(api).expert()
     except ApiError as e:
-        if e.status == 404:
-            return None
         raise SystemExit(f"vector-miner: cannot {what} at {api}: {e} (--no-api-check commits without the check)") from None
     except httpx.HTTPError as e:
         raise SystemExit(f"vector-miner: cannot reach {api} to {what}: {e} (--no-api-check commits without the "
                          "check)") from None
+    f = j.get("fee") if isinstance(j, dict) else None
+    if not f:
+        return None
+    raise SystemExit(f"vector-miner: cannot {what}: {api} asks for a submission fee of {f['tao']:g} TAO to the vault "
+                     f"{f['vault']} but does not show this hotkey's payments (--no-api-check commits without the check)")
 
 
 def fee_needed(j: dict, api: str, wallet: str = "") -> str:

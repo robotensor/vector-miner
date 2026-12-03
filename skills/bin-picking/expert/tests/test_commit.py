@@ -172,6 +172,34 @@ def test_commit_goes_ahead_with_a_payment_or_without_a_fee(monkeypatch):
     assert sent == [REF, REF]
 
 
+def test_a_missing_fee_route_falls_back_to_the_leaf_view(monkeypatch, capsys):
+    alice = Keypair.create_from_uri("//Alice")
+    sent = []
+    monkeypatch.setattr(cli, "_keypair", lambda *a: alice)
+    monkeypatch.setattr(ExpertApi, "dev_commit", lambda self, image: sent.append(image) or {"block": 9})
+
+    def api(board, status=200):
+        def handler(req: httpx.Request) -> httpx.Response:
+            if req.url.path == "/v1/skills/bin-picking/expert":
+                return httpx.Response(status, json=board)
+            return _subs([])(req)
+        return handler
+    commit = ["commit", "--image", REF, "--no-check", "--dev-api", "http://api"]
+    _api(monkeypatch, api({"fee": {"tao": 0.1, "vault": VAULT}}))
+    for argv in (commit, ["fee", "pay", "--dev-api", "http://api", "--yes"], ["fee", "status", "--api", "http://api"]):
+        with pytest.raises(SystemExit, match=f"submission fee of 0.1 TAO to the vault {VAULT} but does not show"):
+            cli.main(argv)
+    _api(monkeypatch, api({"detail": "down"}, 503))
+    with pytest.raises(SystemExit, match="cannot check this hotkey's fee payment"):
+        cli.main(commit)
+    assert sent == []
+    _api(monkeypatch, api({"fee": None}))
+    assert cli.main(commit) == 0 and sent == [REF]
+    capsys.readouterr()
+    assert cli.main(["fee", "status", "--api", "http://api"]) == 0
+    assert "has no submission fee" in capsys.readouterr().err
+
+
 def test_fee_status_and_pay(monkeypatch, capsys):
     alice = Keypair.create_from_uri("//Alice")
     monkeypatch.setattr(cli, "_keypair", lambda a, alt="": alice)
