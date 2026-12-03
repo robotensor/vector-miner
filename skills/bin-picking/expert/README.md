@@ -145,7 +145,7 @@ over disqualifies the submission.
 The competition may also run a private evaluation (`phase2_eval {enabled, scenes, limit, king_margin}` in
 `GET /v1/skills/bin-picking/expert`). When it is off, the final score is the phase-1 score. When it is on:
 
-- Phase 1 only qualifies a submission (above the bar) and orders the queue: highest phase-1 score first, then the
+- Phase 1 only qualifies a submission (above the minimum score) and orders the queue: highest phase-1 score first, then the
   earlier commit block. One submission per coldkey (its best) is evaluated, at most `limit` coldkeys per round.
 - The evaluated submissions and the king play the same private scenes of the round (`scenes`, 100 by default, drawn
   and scored by the same rules, never published). The king is re-run on them.
