@@ -458,8 +458,8 @@ vector-miner verify --submission ID (--api URL | --doc FILE) [--save FILE] [--ha
 `vector-miner --leaf bin-picking-expert <command>` is the same command. `$VECTOR_MINER_API` can hold the API address
 (`--api`).
 
-- `eval` generates random scenes from `--seed` and runs them the way phase 1 runs them on your machine, with
-  vector-env's harness and a fresh expert per scene (the summary's `mean_score` is the score these scenes would
+- `eval` generates random scenes from `--seed` (drawn as the round draws them, joint speed limit included) and runs
+  them the way phase 1 runs them on your machine, with vector-env's harness and a fresh expert per scene (the summary's `mean_score` is the score these scenes would
   claim, `outs` their parts out of the bin; `score` there is the share of scenes whose every pick succeeded). The
   summary gains `expert_time` (`pick_max_s`, `pick_mean_s`, `over_scenes`: the expert's own time per pick, the
   simulation not counted, against the wall budget of a pick, `--wall`: 120 s

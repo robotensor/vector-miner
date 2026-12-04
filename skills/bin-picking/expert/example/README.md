@@ -17,7 +17,8 @@ flowchart TD
 
 1. **Start.** On `start` it reads the arm's joints from `start.qpos` (`start.scene.meta.robot.arm_joints_qpos`) and
    logs the scene, the target and the camera size to stderr.
-2. **Rows** (one row is 6 joint targets in rad and the grip, 0 open to 1 closed; one row is one tick of 0.05 s):
+2. **Rows** (one row is 6 joint targets in rad and the grip, 0 open to 1 closed; one row is one tick of 0.05 s; each
+   joint target moves at most `start.limits.max_joint_speed[k]` × 0.05 s per row, the arm's real joint speed):
    30 rows from the start pose to the start pose plus `DOWN`, 12 rows closing the gripper, 30 rows back. The rows
    are cut to `start.limits.max_rows`.
 3. **Sending.** It answers `start` and every `state` with the next `EXPERT_CHUNK` rows (20) and `obs: false`. When
@@ -51,7 +52,7 @@ starts at once.
 .venv/bin/vector-miner eval --image ghcr.io/<you>/bin-expert:dev --scenes 30 --seed 1 --workers 4 --wall 30
 ```
 
-The Dockerfile fetches vector-sim at `ARG VECTOR_SIM_REF=bin-picking-expert-r3`, the round tag: the `@vector/sim`
+The Dockerfile fetches vector-sim at `ARG VECTOR_SIM_REF=bin-picking-expert-r4`, the round tag: the `@vector/sim`
 of `package-lock.json` and the simulator the harness runs in that round. Keep the default. For a later round, build
 with `--build-arg VECTOR_SIM_REF=<round tag>` (a tag, a branch or a full commit sha) and update
 `package-lock.json`. `VECTOR_SIM_GIT` sets the repository. This `ARG` line is the round's one pin:

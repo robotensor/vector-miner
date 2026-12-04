@@ -6,7 +6,7 @@ import sys
 import pytest
 from conftest import HERE, _no_docker_scenes
 
-from vector_miner.skills.bin_picking.expert import cli
+from vector_miner.skills.bin_picking.expert import cli, local
 
 
 def test_eval_runs_the_local_harness(capsys, tmp_path):
@@ -28,7 +28,8 @@ def test_eval_runs_the_local_harness(capsys, tmp_path):
     assert out["score"] == out["successes"] / 2, out
     for i, r in enumerate(res):
         assert r["wall_s"] < wall and r["outcome"] != "wall_timeout", r
-        sc, _ = scenes.draw_index(1, i)
+        sc, _ = scenes.draw_index(1, i, local.expert_draw(scenes))
+        assert sc["meta"]["config"]["control"]["max_joint_speed"] == scenes.expert_draw()["control"]["max_joint_speed"]
         rp = harness.replay(sc, r["ctrl"], r["n"], time_limit_s=out["time_limit_s"], result=r)
         assert (rp["outcome"], rp["success"], rp["t"]) == (r["outcome"], r["success"], r["t"])
 

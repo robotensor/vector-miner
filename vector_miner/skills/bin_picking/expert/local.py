@@ -53,6 +53,13 @@ def _default_limit(rules, cfg: dict) -> float:
         return float(rules.defaults()["time_limit_s"])
 
 
+def expert_draw(scenes) -> dict | None:
+    """The draw overrides of the Expert round's scenes (vector-env `scenes.expert_draw()`: now the arm's joint speed
+    limit), None with a vector-env that has none."""
+    fn = getattr(scenes, "expert_draw", None)
+    return (fn() or None) if fn is not None else None
+
+
 def evaluate(expert: dict, n: int, seed: int, *, workers: int = 1, time_limit_s: float | None = None,
              wall_s: float | None = None, docker: dict | None = None, stderr_dir: str | None = None,
              trace_dir: str | None = None, scene_cache_dir=None, log=None, again: int = 0) -> dict:
@@ -63,9 +70,10 @@ def evaluate(expert: dict, n: int, seed: int, *, workers: int = 1, time_limit_s:
     task = rules.task(time_limit_s if time_limit_s is not None else _default_limit(rules, env_config()))
     wall = float(wall_s if wall_s is not None else env_config()["harness"]["wall_s"])
     t0 = time.time()
-    cache = scene_cache(scene_cache_dir, None)
+    draw = expert_draw(scenes)
+    cache = scene_cache(scene_cache_dir, draw)
     stats = {"cached": 0}
-    scs, skipped = draw_scenes(n, seed, None, log, workers=workers, cache=cache, stats=stats)
+    scs, skipped = draw_scenes(n, seed, draw, log, workers=workers, cache=cache, stats=stats)
     gen_s = time.time() - t0
 
     def show(i, r):
