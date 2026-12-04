@@ -113,7 +113,7 @@ def test_setup_refs_override_the_round_tag(tmp_path):
 
 
 def test_setup_without_vector_sim_names_the_clone(tmp_path):
-    repo = _repo(tmp_path, {str(LEAF): "bin-picking-expert-r3"})
+    repo = _repo(tmp_path, {str(LEAF): "bin-picking-expert-r4"})
     env_dir = tmp_path / "vector-env"
     (env_dir / "vector_env").mkdir(parents=True)
     (env_dir / "js" / "node_modules").mkdir(parents=True)
@@ -121,7 +121,7 @@ def test_setup_without_vector_sim_names_the_clone(tmp_path):
     assert p.returncode == 0, p.stderr
     assert _clones(calls) == {} and not any(c.startswith("npm ") for c in calls)
     line = next(ln for ln in p.stderr.splitlines() if ln.startswith("example: no vector-sim"))
-    assert "at bin-picking-expert-r3 (git clone --branch bin-picking-expert-r3 " in line
+    assert "at bin-picking-expert-r4 (git clone --branch bin-picking-expert-r4 " in line
     assert f"(cd {LEAF}/example && npm ci)" in line
 
 

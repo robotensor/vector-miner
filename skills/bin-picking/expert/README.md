@@ -71,12 +71,12 @@ found (see Phase 2).
 bin-picking-expert runs in rounds of its own. Their length is a setting of this competition; the rounds are shown
 with their dates in `GET /v1/skills/bin-picking/expert`: the current one as `round`, the next one as `next`, both in
 its `leaf` object.
-What you run for a round is the tag `bin-picking-expert-r<n>` of vector-miner, vector-env and vector-sim; round 3 is
-`bin-picking-expert-r3`:
+What you run for a round is the tag `bin-picking-expert-r<n>` of vector-miner, vector-env and vector-sim; round 4 is
+`bin-picking-expert-r4`:
 
 ```bash
 for repo in vector-miner vector-env vector-sim; do
-  git clone --branch bin-picking-expert-r3 https://github.com/robotensor/$repo
+  git clone --branch bin-picking-expert-r4 https://github.com/robotensor/$repo
 done
 cd vector-miner && scripts/setup.sh
 ```
