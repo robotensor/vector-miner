@@ -15,7 +15,8 @@ and emission; an expert or policy leaf also has its own submission fee.
 ## Rounds and pins
 
 Each leaf runs in rounds of its own. What you run for a round is the git tag `<leaf id>-r<n>` in vector-miner,
-vector-env and vector-sim. Round 4 of `bin-picking-expert` is `bin-picking-expert-r4`. Clone the three repositories
+vector-env and vector-sim. Round 4 of `bin-picking-expert` is `bin-picking-expert-r4`.
+`bin-picking-expert` finished after round 4: it takes no new commits. Clone the three repositories
 side by side at the tag of the round you play, then run setup:
 
 ```bash
