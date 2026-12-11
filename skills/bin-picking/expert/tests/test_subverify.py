@@ -104,7 +104,7 @@ def make_doc(e, status="ranked", count=12, bar=0.4, p1_infra=(), p2_infra=0):
     return {"format": subverify.FORMAT, "skill": "bin-picking",
             "submission": {"id": SID, "hotkey": "5Alice", "uid": 4, "image": SUB, "digest": "sha256:" + "a" * 64,
                            "commit_block": 100, "round": 3, "status": status,
-                           "reason": p2["reason"] if status == "disqualified" else None, "mirror_url": None,
+                           "reason": p2["reason"] if status == "disqualified" else None,
                            "committed_at": "2026-11-23T01:00:00+00:00", "scored_at": "2026-11-23T05:00:00+00:00",
                            "finished_at": "2026-11-23T09:00:00+00:00"},
             "salt": SALT, "salt_sha256": hashlib.sha256(SALT.encode()).hexdigest(),

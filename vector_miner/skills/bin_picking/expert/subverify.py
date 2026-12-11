@@ -175,7 +175,6 @@ def validate(doc: dict) -> None:
         for f in ("over_claim", "fake_tolerance"):
             _num(p2.get(f), f"phase2.{f}")
         _flag(p2.get("faked"), "phase2.faked")
-    _str(sub.get("mirror_url"), "submission.mirror_url")
     _int(sub.get("round"), "submission.round", 0, 1 << 31, null=True)
     dec = _obj(doc.get("decision"), "decision")
     _int(dec.get("round"), "decision.round", 0, 1 << 31, null=True)

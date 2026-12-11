@@ -532,8 +532,7 @@ re-run's picks, action hashes and wall times, per audited scene its audited scor
 the claimed picks are over the re-run's, the over-claim O and the tolerance), the
 private evaluation as a summary (`phase2_eval`: scenes, score, outs, mean time), `final_score` and the
 decision `{round, bar, rank_at, new}` (the bar, the rank it entered with, the submission ids that entered at its
-round's decision); `submission.mirror_url` names the subnet's private copy of the image, which only the team can
-pull. Checking the document and regenerating the scenes needs no image. There is no king run to check.
+round's decision). Checking the document and regenerating the scenes needs no image. There is no king run to check.
 
 ```mermaid
 flowchart LR
